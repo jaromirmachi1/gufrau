@@ -24,7 +24,7 @@
   <div class="gufrau-shop__grid">
     {%- if shop_products.size > 0 -%}
       {%- for product in shop_products limit: products_limit -%}
-        <article class="gufrau-shop__card">
+        <article class="gufrau-shop__card{% unless product.available %} is-sold-out{% endunless %}">
           <a class="gufrau-shop__media" href="{{ product.url }}">
             {%- if product.featured_media != blank -%}
               {{
@@ -40,6 +40,9 @@
             {%- else -%}
               {{ 'product-1' | placeholder_svg_tag: 'gufrau-shop__img gufrau-shop__img--placeholder' }}
             {%- endif -%}
+            {%- unless product.available -%}
+              <span class="gufrau-shop__soldout">sold out</span>
+            {%- endunless -%}
           </a>
 
           <div class="gufrau-shop__meta">
@@ -174,6 +177,7 @@
   }
 
   .gufrau-shop__media {
+    position: relative;
     display: block;
     aspect-ratio: 1 / 1.05;
     overflow: hidden;
@@ -194,6 +198,38 @@
   .gufrau-shop__media:hover .gufrau-shop__img,
   .gufrau-shop__media:focus-visible .gufrau-shop__img {
     transform: scale(1.045);
+  }
+
+  .gufrau-shop__card.is-sold-out .gufrau-shop__img {
+    filter: grayscale(1);
+    opacity: 0.42;
+  }
+
+  .gufrau-shop__card.is-sold-out .gufrau-shop__meta {
+    opacity: 0.45;
+  }
+
+  .gufrau-shop__card.is-sold-out .gufrau-shop__media:hover .gufrau-shop__img,
+  .gufrau-shop__card.is-sold-out .gufrau-shop__media:focus-visible .gufrau-shop__img {
+    transform: none;
+  }
+
+  .gufrau-shop__soldout {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: var(--gufrau-blue);
+    font-size: clamp(0.85rem, 1.15vw, 1rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-align: center;
+    text-transform: lowercase;
+    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

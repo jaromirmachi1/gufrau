@@ -339,14 +339,59 @@
       applyVariant();
     }
 
-    root.querySelectorAll('[data-gufrau-thumb]').forEach((thumb) => {
-      thumb.addEventListener('click', () => {
-        setMainImage(thumb.getAttribute('data-image-url'));
-        root.querySelectorAll('[data-gufrau-thumb]').forEach((t) => {
-          t.classList.toggle('is-active', t === thumb);
-        });
-      });
+    const media = root.querySelector('.gufrau-product__media-main');
+    const thumbs = Array.from(root.querySelectorAll('[data-gufrau-thumb]'));
+    let activeIndex = Math.max(
+      0,
+      thumbs.findIndex((thumb) => thumb.classList.contains('is-active'))
+    );
+
+    const showImage = (nextIndex) => {
+      if (!thumbs.length) return;
+      activeIndex = (nextIndex + thumbs.length) % thumbs.length;
+      const thumb = thumbs[activeIndex];
+      setMainImage(thumb.getAttribute('data-image-url'));
+      thumbs.forEach((item) => item.classList.toggle('is-active', item === thumb));
+    };
+
+    thumbs.forEach((thumb, index) => {
+      thumb.addEventListener('click', () => showImage(index));
     });
+
+    if (media && thumbs.length > 1) {
+      let startX = 0;
+      let startY = 0;
+      let swiping = false;
+
+      media.addEventListener(
+        'touchstart',
+        (event) => {
+          if (event.touches.length !== 1) return;
+          startX = event.touches[0].clientX;
+          startY = event.touches[0].clientY;
+          swiping = true;
+        },
+        { passive: true }
+      );
+
+      media.addEventListener(
+        'touchend',
+        (event) => {
+          if (!swiping) return;
+          swiping = false;
+          const touch = event.changedTouches[0];
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+          if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+          showImage(activeIndex + (dx < 0 ? 1 : -1));
+        },
+        { passive: true }
+      );
+
+      media.addEventListener('touchcancel', () => {
+        swiping = false;
+      }, { passive: true });
+    }
   })();
 </script>
 
@@ -468,6 +513,7 @@
   .gufrau-product__media-main {
     overflow: hidden;
     background: transparent;
+    touch-action: pan-y;
   }
 
   .gufrau-product__img {
