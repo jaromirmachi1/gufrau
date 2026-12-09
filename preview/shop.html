@@ -75,18 +75,21 @@
         color: #999;
         font-size: 0.75rem;
       }
+      .gufrau-shop__meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding: 0.95rem 1rem 0;
+      }
       .gufrau-shop__title {
-        margin: 0.9rem 1rem 0.6rem;
+        margin: 0;
         font-size: clamp(0.7rem, 0.95vw, 0.8125rem);
         font-weight: 500;
       }
-      .gufrau-shop__actions {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.65rem;
-        margin-top: auto;
-        padding: 0.15rem 0.85rem 0;
+      .gufrau-shop__price {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
       }
       .gufrau-shop__sizes { display: flex; gap: 0.15rem 0.2rem; }
       .gufrau-shop__size {
@@ -179,33 +182,18 @@
     <script>
       const items = Array.from({ length: 15 }, (_, i) => ({
         title: 'BOYBAND Longsleeve - Cowboy',
-        sizes: ['S', 'M', 'L', 'XL'],
-        selected: 'L',
+        price: '€89,00',
         kind: i % 5 === 4 ? 'lighter' : (i < 5 ? 'longsleeve' : 'hoodie')
       }));
       document.getElementById('shop-grid').innerHTML = items.map((item) => `
-        <article class="gufrau-shop__card" data-gufrau-product>
+        <article class="gufrau-shop__card">
           <a class="gufrau-shop__media" href="#">${item.kind}</a>
-          <h2 class="gufrau-shop__title">${item.title}</h2>
-          <div class="gufrau-shop__actions">
-            <div class="gufrau-shop__sizes">
-              ${item.sizes.map((s) => `
-                <button type="button" class="gufrau-shop__size${s === item.selected ? ' is-selected' : ''}" data-gufrau-size>${s}</button>
-              `).join('')}
-            </div>
-            <button type="button" class="gufrau-shop__buy">BUY</button>
+          <div class="gufrau-shop__meta">
+            <h2 class="gufrau-shop__title">${item.title}</h2>
+            <p class="gufrau-shop__price">${item.price}</p>
           </div>
         </article>
       `).join('');
-
-      document.querySelectorAll('[data-gufrau-product]').forEach((card) => {
-        const sizes = card.querySelectorAll('[data-gufrau-size]');
-        sizes.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            sizes.forEach((b) => b.classList.toggle('is-selected', b === btn));
-          });
-        });
-      });
     </script>
   </body>
 </html>
