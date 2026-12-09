@@ -29,7 +29,6 @@
     <a class="gufrau-product__back-arrow" href="{{ shop_url }}">back</a>
   </div>
   <div class="gufrau-product__nav-end">
-    <a class="gufrau-product__shop" href="{{ shop_url }}">shop</a>
     {% render 'gufrau-cart-link' %}
   </div>
 
@@ -243,12 +242,132 @@
       variants = [];
     }
 
+    let showGalleryUrl = null;
+
     const setMainImage = (url) => {
+      if (showGalleryUrl && showGalleryUrl(url)) return;
       if (!mainImage || !url) return;
       mainImage.src = url;
       mainImage.removeAttribute('srcset');
       mainImage.removeAttribute('sizes');
     };
+
+    const media = root.querySelector('.gufrau-product__media-main');
+    const thumbs = Array.from(root.querySelectorAll('[data-gufrau-thumb]'));
+    const urls = thumbs.map((thumb) => thumb.getAttribute('data-image-url')).filter(Boolean);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activeIndex = Math.max(0, thumbs.findIndex((thumb) => thumb.classList.contains('is-active')));
+    let track = null;
+    let slideIndex = activeIndex;
+
+    const markThumb = (index) => {
+      activeIndex = index;
+      thumbs.forEach((thumb, i) => thumb.classList.toggle('is-active', i === index));
+    };
+
+    const place = (index, offset, animate) => {
+      if (!track || !media) return;
+      const width = media.clientWidth || 1;
+      track.style.transition = animate && !reduceMotion
+        ? 'transform 380ms cubic-bezier(0.23, 1, 0.32, 1)'
+        : 'none';
+      track.style.transform = `translate3d(${-index * width + offset}px, 0, 0)`;
+    };
+
+    if (media && urls.length > 1) {
+      const loop = [urls[urls.length - 1], ...urls, urls[0]];
+      track = document.createElement('div');
+      track.className = 'gufrau-product__track';
+      loop.forEach((url) => {
+        const img = document.createElement('img');
+        img.className = 'gufrau-product__slide';
+        img.src = url;
+        img.alt = '';
+        img.draggable = false;
+        track.appendChild(img);
+      });
+      if (mainImage) mainImage.hidden = true;
+      media.appendChild(track);
+      slideIndex = activeIndex + 1;
+      place(slideIndex, 0, false);
+
+      track.addEventListener('transitionend', (event) => {
+        if (event.target !== track || event.propertyName !== 'transform') return;
+        if (slideIndex === 0) {
+          slideIndex = urls.length;
+          place(slideIndex, 0, false);
+        } else if (slideIndex === urls.length + 1) {
+          slideIndex = 1;
+          place(slideIndex, 0, false);
+        }
+      });
+
+      let startX = 0;
+      let startY = 0;
+      let startTime = 0;
+      let deltaX = 0;
+      let axis = '';
+      let dragging = false;
+
+      media.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) return;
+        dragging = true;
+        axis = '';
+        deltaX = 0;
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        startTime = performance.now();
+        place(slideIndex, 0, false);
+      }, { passive: true });
+
+      media.addEventListener('touchmove', (event) => {
+        if (!dragging || event.touches.length !== 1) return;
+        deltaX = event.touches[0].clientX - startX;
+        const deltaY = event.touches[0].clientY - startY;
+        if (!axis && (Math.abs(deltaX) > 8 || Math.abs(deltaY) > 8)) {
+          axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'x' : 'y';
+        }
+        if (axis !== 'x') return;
+        event.preventDefault();
+        place(slideIndex, deltaX, false);
+      }, { passive: false });
+
+      const release = (commit) => {
+        if (!dragging) return;
+        dragging = false;
+        const width = media.clientWidth || 1;
+        const elapsed = Math.max(performance.now() - startTime, 1);
+        const velocity = deltaX / elapsed;
+        const passed = Math.abs(deltaX) > Math.min(56, width * 0.16) || Math.abs(velocity) > 0.42;
+        if (commit && axis === 'x' && passed) {
+          slideIndex += deltaX < 0 ? 1 : -1;
+          markThumb((slideIndex - 1 + urls.length) % urls.length);
+        }
+        place(slideIndex, 0, true);
+        axis = '';
+        deltaX = 0;
+      };
+
+      media.addEventListener('touchend', () => release(true), { passive: true });
+      media.addEventListener('touchcancel', () => release(false), { passive: true });
+      window.addEventListener('resize', () => place(slideIndex, 0, false), { passive: true });
+    }
+
+    showGalleryUrl = (url) => {
+      const found = urls.indexOf(url);
+      if (!track || found < 0) return false;
+      slideIndex = found + 1;
+      markThumb(found);
+      place(slideIndex, 0, true);
+      return true;
+    };
+
+    thumbs.forEach((thumb, index) => {
+      thumb.addEventListener('click', () => {
+        if (!urls[index]) return;
+        showGalleryUrl(urls[index]);
+      });
+    });
 
     const selectedOptions = () => {
       if (!optionsRoot) return [];
@@ -339,59 +458,6 @@
       applyVariant();
     }
 
-    const media = root.querySelector('.gufrau-product__media-main');
-    const thumbs = Array.from(root.querySelectorAll('[data-gufrau-thumb]'));
-    let activeIndex = Math.max(
-      0,
-      thumbs.findIndex((thumb) => thumb.classList.contains('is-active'))
-    );
-
-    const showImage = (nextIndex) => {
-      if (!thumbs.length) return;
-      activeIndex = (nextIndex + thumbs.length) % thumbs.length;
-      const thumb = thumbs[activeIndex];
-      setMainImage(thumb.getAttribute('data-image-url'));
-      thumbs.forEach((item) => item.classList.toggle('is-active', item === thumb));
-    };
-
-    thumbs.forEach((thumb, index) => {
-      thumb.addEventListener('click', () => showImage(index));
-    });
-
-    if (media && thumbs.length > 1) {
-      let startX = 0;
-      let startY = 0;
-      let swiping = false;
-
-      media.addEventListener(
-        'touchstart',
-        (event) => {
-          if (event.touches.length !== 1) return;
-          startX = event.touches[0].clientX;
-          startY = event.touches[0].clientY;
-          swiping = true;
-        },
-        { passive: true }
-      );
-
-      media.addEventListener(
-        'touchend',
-        (event) => {
-          if (!swiping) return;
-          swiping = false;
-          const touch = event.changedTouches[0];
-          const dx = touch.clientX - startX;
-          const dy = touch.clientY - startY;
-          if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
-          showImage(activeIndex + (dx < 0 ? 1 : -1));
-        },
-        { passive: true }
-      );
-
-      media.addEventListener('touchcancel', () => {
-        swiping = false;
-      }, { passive: true });
-    }
   })();
 </script>
 
@@ -435,7 +501,6 @@
   }
 
   .gufrau-product__home,
-  .gufrau-product__shop,
   .gufrau-product__back-arrow {
     z-index: 5;
     display: inline-flex;
@@ -474,7 +539,6 @@
   }
 
   .gufrau-product__home:hover,
-  .gufrau-product__shop:hover,
   .gufrau-product__back-arrow:hover {
     color: #7a7a7a;
     transform: translateY(-2px) scale(1.04);
@@ -485,7 +549,6 @@
   }
 
   .gufrau-product__home:active,
-  .gufrau-product__shop:active,
   .gufrau-product__back-arrow:active {
     transform: translateY(0) scale(0.97);
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
@@ -516,12 +579,27 @@
     touch-action: pan-y;
   }
 
+  .gufrau-product__track {
+    display: flex;
+    width: 100%;
+    will-change: transform;
+  }
+
+  .gufrau-product__slide,
   .gufrau-product__img {
     display: block;
     width: 100%;
     height: auto;
     object-fit: contain;
     object-position: center;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .gufrau-product__slide {
+    flex: 0 0 100%;
+    min-width: 100%;
+    max-width: 100%;
   }
 
   .gufrau-product__thumbs {
