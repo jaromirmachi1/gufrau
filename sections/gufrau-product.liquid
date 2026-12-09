@@ -25,9 +25,7 @@
   {{ section.shopify_attributes }}
 >
   <div class="gufrau-product__nav-start">
-    <a class="gufrau-product__back-arrow" href="{{ shop_url }}" aria-label="Back to shop">
-      <span aria-hidden="true">←</span>
-    </a>
+    <a class="gufrau-product__back-arrow" href="{{ shop_url }}">back</a>
     <a class="gufrau-product__home" href="{{ routes.root_url }}">home</a>
   </div>
   <div class="gufrau-product__nav-end">
@@ -383,9 +381,7 @@
   }
 
   .gufrau-product__back-arrow {
-    padding: 0 0.85rem;
-    font-size: clamp(1.15rem, 1.7vw, 1.35rem);
-    letter-spacing: 0;
+    padding: 0 1.1rem 0 1.45rem;
   }
 
   .gufrau-product .gufrau-cart-link {
@@ -407,10 +403,6 @@
     text-shadow:
       0 6px 16px rgba(0, 0, 0, 0.28),
       0 2px 4px rgba(0, 0, 0, 0.14);
-  }
-
-  .gufrau-product__back-arrow:hover {
-    letter-spacing: 0;
   }
 
   .gufrau-product__home:active,
