@@ -3,20 +3,21 @@
   assign logo_image = section.settings.logo
   assign buy_label = section.settings.buy_label | default: 'BUY'
   assign shop_url = pages.shop.url | default: routes.all_products_collection_url
-
-  assign size_option = nil
-  assign size_option_index = nil
-  for option in product.options_with_values
-    assign option_name_down = option.name | downcase
-    if option_name_down == 'size' or option_name_down == 'größe' or option_name_down == 'groesse'
-      assign size_option_index = forloop.index0
-      assign size_option = option
-      break
-    endif
-  endfor
 %}
 
-{{ 'https://fonts.bunny.net/css?family=source-serif-4:400,600&display=swap' | stylesheet_tag }}
+{%- capture gufrau_variants_json -%}
+[
+{%- for variant in product.variants -%}
+  {
+    "id": {{ variant.id | json }},
+    "available": {{ variant.available | json }},
+    "price": {{ variant.price | money | json }},
+    "options": {{ variant.options | json }},
+    "image": {% if variant.featured_media %}{{ variant.featured_media | image_url: width: 1600 | json }}{% else %}null{% endif %}
+  }{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+]
+{%- endcapture -%}
 
 <section
   class="gufrau-product"
@@ -87,48 +88,52 @@
         {{ current_variant.price | money }}
       </p>
 
-      {%- if size_option != blank -%}
-        <div class="gufrau-product__sizes" role="group" aria-label="Size">
-          {%- for value in size_option.values -%}
+      {%- if product.has_only_default_variant == false -%}
+        <div class="gufrau-product__options" data-gufrau-options>
+          {%- for option in product.options_with_values -%}
             {%- liquid
-              assign matching_variant = nil
-              for variant in product.variants
-                if variant.options[size_option_index] == value and variant.available
-                  assign matching_variant = variant
-                  break
-                endif
-              endfor
-              if matching_variant == blank
-                for variant in product.variants
-                  if variant.options[size_option_index] == value
-                    assign matching_variant = variant
-                    break
-                  endif
-                endfor
-              endif
-
-              assign is_selected = false
-              if current_variant.options[size_option_index] == value
-                assign is_selected = true
+              assign option_index = forloop.index0
+              assign option_name_down = option.name | downcase
+              assign is_color = false
+              if option_name_down == 'color' or option_name_down == 'colour' or option_name_down == 'barva' or option_name_down == 'farbe'
+                assign is_color = true
               endif
             -%}
-            <button
-              type="button"
-              class="gufrau-product__size{% if is_selected %} is-selected{% endif %}{% if matching_variant == blank or matching_variant.available == false %} is-unavailable{% endif %}"
-              data-gufrau-size
-              data-variant-id="{{ matching_variant.id }}"
-              data-price="{{ matching_variant.price | money }}"
-              data-image="{% if matching_variant.featured_media %}{{ matching_variant.featured_media | image_url: width: 1600 }}{% endif %}"
-              {% if matching_variant == blank or matching_variant.available == false %}
-                disabled
-              {% endif %}
-              aria-pressed="{% if is_selected %}true{% else %}false{% endif %}"
+            <div
+              class="gufrau-product__option{% if is_color %} gufrau-product__option--color{% endif %}"
+              data-gufrau-option
+              data-option-index="{{ option_index }}"
+              role="group"
+              aria-label="{{ option.name | escape }}"
             >
-              {{ value | escape }}
-            </button>
+              <p class="gufrau-product__option-label">{{ option.name | escape }}</p>
+              <div class="gufrau-product__option-values">
+                {%- for value in option.values -%}
+                  {%- liquid
+                    assign is_selected = false
+                    if current_variant.options[option_index] == value
+                      assign is_selected = true
+                    endif
+                  -%}
+                  <button
+                    type="button"
+                    class="gufrau-product__value{% if is_selected %} is-selected{% endif %}"
+                    data-gufrau-option-value
+                    data-value="{{ value | escape }}"
+                    aria-pressed="{% if is_selected %}true{% else %}false{% endif %}"
+                  >
+                    {{ value | escape }}
+                  </button>
+                {%- endfor -%}
+              </div>
+            </div>
           {%- endfor -%}
         </div>
       {%- endif -%}
+
+      <script type="application/json" data-gufrau-variants>
+        {{ gufrau_variants_json }}
+      </script>
 
       {%- form 'product', product, class: 'gufrau-product__form' -%}
         <input
@@ -191,7 +196,15 @@
     const buy = root.querySelector('[data-gufrau-buy]');
     const price = root.querySelector('[data-gufrau-price]');
     const mainImage = root.querySelector('#GufrauProductMainImage');
-    const sizes = root.querySelectorAll('[data-gufrau-size]');
+    const optionsRoot = root.querySelector('[data-gufrau-options]');
+    const variantsNode = root.querySelector('[data-gufrau-variants]');
+    let variants = [];
+
+    try {
+      variants = variantsNode ? JSON.parse(variantsNode.textContent) : [];
+    } catch (_error) {
+      variants = [];
+    }
 
     const setMainImage = (url) => {
       if (!mainImage || !url) return;
@@ -200,22 +213,94 @@
       mainImage.removeAttribute('sizes');
     };
 
-    sizes.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.disabled) return;
-        sizes.forEach((b) => {
-          b.classList.toggle('is-selected', b === btn);
-          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-        });
-        const id = btn.getAttribute('data-variant-id');
-        const nextPrice = btn.getAttribute('data-price');
-        const nextImage = btn.getAttribute('data-image');
-        if (id && input) input.value = id;
-        if (buy) buy.disabled = false;
-        if (price && nextPrice) price.textContent = nextPrice;
-        setMainImage(nextImage);
+    const selectedOptions = () => {
+      if (!optionsRoot) return [];
+      return Array.from(optionsRoot.querySelectorAll('[data-gufrau-option]')).map((group) => {
+        const selected = group.querySelector('[data-gufrau-option-value].is-selected');
+        return selected ? selected.getAttribute('data-value') : null;
       });
-    });
+    };
+
+    const findVariant = (options) =>
+      variants.find((variant) =>
+        variant.options.every((value, index) => value === options[index])
+      );
+
+    const syncAvailability = (options) => {
+      if (!optionsRoot) return;
+      optionsRoot.querySelectorAll('[data-gufrau-option]').forEach((group) => {
+        const optionIndex = Number(group.getAttribute('data-option-index'));
+        group.querySelectorAll('[data-gufrau-option-value]').forEach((btn) => {
+          const value = btn.getAttribute('data-value');
+          const probe = options.slice();
+          probe[optionIndex] = value;
+          const match = variants.find((variant) =>
+            variant.options.every((opt, index) => opt === probe[index])
+          );
+          const available = Boolean(match && match.available);
+          btn.classList.toggle('is-unavailable', !available);
+          btn.disabled = !available;
+        });
+      });
+    };
+
+    const selectValue = (group, value) => {
+      group.querySelectorAll('[data-gufrau-option-value]').forEach((btn) => {
+        const match = btn.getAttribute('data-value') === value;
+        btn.classList.toggle('is-selected', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    };
+
+    const applyVariant = () => {
+      let options = selectedOptions();
+      let variant = findVariant(options);
+
+      // If current combo is missing/unavailable, keep changed option and pick first available match.
+      if ((!variant || !variant.available) && optionsRoot) {
+        const groups = Array.from(optionsRoot.querySelectorAll('[data-gufrau-option]'));
+        for (let i = groups.length - 1; i >= 0; i -= 1) {
+          const candidates = Array.from(groups[i].querySelectorAll('[data-gufrau-option-value]'));
+          for (const candidate of candidates) {
+            const probe = options.slice();
+            probe[i] = candidate.getAttribute('data-value');
+            const match = findVariant(probe);
+            if (match && match.available) {
+              selectValue(groups[i], probe[i]);
+              options = probe;
+              variant = match;
+              break;
+            }
+          }
+          if (variant && variant.available) break;
+        }
+      }
+
+      syncAvailability(options);
+
+      if (!variant) {
+        if (buy) buy.disabled = true;
+        return;
+      }
+
+      if (input) input.value = String(variant.id);
+      if (price && variant.price) price.textContent = variant.price;
+      if (buy) buy.disabled = !variant.available;
+      setMainImage(variant.image);
+    };
+
+    if (optionsRoot) {
+      optionsRoot.querySelectorAll('[data-gufrau-option]').forEach((group) => {
+        group.querySelectorAll('[data-gufrau-option-value]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            selectValue(group, btn.getAttribute('data-value'));
+            applyVariant();
+          });
+        });
+      });
+      applyVariant();
+    }
 
     root.querySelectorAll('[data-gufrau-thumb]').forEach((thumb) => {
       thumb.addEventListener('click', () => {
@@ -407,14 +492,29 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .gufrau-product__sizes {
+  .gufrau-product__options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 0.35rem;
+  }
+
+  .gufrau-product__option-label {
+    margin: 0 0 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  .gufrau-product__option-values {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    margin-top: 0.25rem;
   }
 
-  .gufrau-product__size {
+  .gufrau-product__value {
     appearance: none;
     border: 0;
     background: transparent;
@@ -425,7 +525,7 @@
     letter-spacing: 0.02em;
     min-width: 2.25rem;
     min-height: 2.25rem;
-    padding: 0.35rem 0.55rem;
+    padding: 0.35rem 0.7rem;
     border-radius: 999px;
     cursor: pointer;
     transition:
@@ -434,18 +534,18 @@
       transform 160ms var(--gufrau-ease);
   }
 
-  .gufrau-product__size.is-selected {
+  .gufrau-product__value.is-selected {
     background: var(--gufrau-blue);
     color: #fff;
   }
 
-  .gufrau-product__size.is-unavailable {
+  .gufrau-product__value.is-unavailable {
     opacity: 0.28;
     cursor: not-allowed;
     text-decoration: line-through;
   }
 
-  .gufrau-product__size:not(.is-unavailable):hover {
+  .gufrau-product__value:not(.is-unavailable):hover {
     transform: scale(1.05);
   }
 
@@ -494,24 +594,11 @@
   }
 
   .gufrau-product__desc {
-    --gufrau-desc-font: 'Source Serif 4', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-    margin-top: 0.85rem;
+    margin-top: 0.75rem;
     max-width: 36rem;
-    font-family: var(--gufrau-desc-font);
-    font-size: clamp(0.95rem, 1.35vw, 1.05rem);
-    font-weight: 400;
-    line-height: 1.65;
-    letter-spacing: 0.005em;
-    color: #1a1a1a;
-  }
-
-  .gufrau-product__desc p {
-    margin: 0 0 0.85em;
-  }
-
-  .gufrau-product__desc strong,
-  .gufrau-product__desc b {
-    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #333;
   }
 
   .gufrau-product__desc :first-child {
