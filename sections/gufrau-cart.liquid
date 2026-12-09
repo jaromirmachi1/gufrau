@@ -8,7 +8,10 @@
   data-currency="{{ cart.currency.iso_code }}"
   {{ section.shopify_attributes }}
 >
-  <a class="gufrau-cart__home" href="{{ routes.root_url }}">home</a>
+  <div class="gufrau-cart__nav-start">
+    <a class="gufrau-cart__home" href="{{ routes.root_url }}">home</a>
+    <a class="gufrau-cart__back" href="{{ shop_url }}">back</a>
+  </div>
   <a class="gufrau-cart__shop" href="{{ shop_url }}">shop</a>
   {% render 'gufrau-cart-link' %}
 
@@ -129,7 +132,18 @@
     padding: clamp(5rem, 12vh, 7rem) clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vh, 4rem);
   }
 
+  .gufrau-cart__nav-start {
+    position: absolute;
+    top: clamp(1rem, 3vw, 1.75rem);
+    left: clamp(1rem, 3vw, 1.75rem);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
   .gufrau-cart__home,
+  .gufrau-cart__back,
   .gufrau-cart__shop {
     z-index: 4;
     display: inline-flex;
@@ -153,10 +167,8 @@
       letter-spacing 180ms var(--gufrau-ease);
   }
 
-  .gufrau-cart__home {
-    position: absolute;
-    top: clamp(1rem, 3vw, 1.75rem);
-    left: clamp(1rem, 3vw, 1.75rem);
+  .gufrau-cart__back {
+    padding: 0 1.45rem 0 1.1rem;
   }
 
   .gufrau-cart__shop {
@@ -174,6 +186,7 @@
   }
 
   .gufrau-cart__home:hover,
+  .gufrau-cart__back:hover,
   .gufrau-cart__shop:hover {
     color: #7a7a7a;
     transform: translateY(-2px) scale(1.04);
@@ -184,6 +197,7 @@
   }
 
   .gufrau-cart__home:active,
+  .gufrau-cart__back:active,
   .gufrau-cart__shop:active {
     transform: translateY(0) scale(0.97);
   }
