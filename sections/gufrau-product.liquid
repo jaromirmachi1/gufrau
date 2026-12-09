@@ -287,6 +287,7 @@
         track.appendChild(img);
       });
       if (mainImage) mainImage.hidden = true;
+      media.classList.add('has-track');
       media.appendChild(track);
       slideIndex = activeIndex + 1;
       place(slideIndex, 0, false);
@@ -579,8 +580,14 @@
     touch-action: pan-y;
   }
 
+  .gufrau-product__media-main.has-track > .gufrau-product__img {
+    display: none !important;
+  }
+
   .gufrau-product__track {
     display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
     width: 100%;
     will-change: transform;
   }
