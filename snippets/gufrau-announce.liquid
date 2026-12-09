@@ -1,0 +1,98 @@
+<div class="gufrau-announce" role="region" aria-label="Oznámení">
+  <div class="gufrau-announce__track">
+    <div class="gufrau-announce__group">
+      {%- for i in (1..8) -%}
+        <span class="gufrau-announce__item">Objednávky do 13. 12. dojdou do Vánoc</span>
+      {%- endfor -%}
+    </div>
+    <div class="gufrau-announce__group" aria-hidden="true">
+      {%- for i in (1..8) -%}
+        <span class="gufrau-announce__item">Objednávky do 13. 12. dojdou do Vánoc</span>
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  body {
+    --gufrau-announce-h: 2.25rem;
+    padding-top: var(--gufrau-announce-h);
+  }
+
+  .gufrau-announce {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    height: var(--gufrau-announce-h);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #0000ff;
+    color: #fff;
+  }
+
+  .gufrau-announce__track {
+    display: flex;
+    width: max-content;
+    animation: gufrau-announce-marquee 28s linear infinite;
+  }
+
+  .gufrau-announce__group {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .gufrau-announce__item {
+    padding: 0 1.75rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .gufrau-announce__item::before {
+    content: '·';
+    margin-right: 1.75rem;
+    font-weight: 700;
+  }
+
+  .gufrau-shop__home,
+  .gufrau-product__nav-start,
+  .gufrau-product__nav-end,
+  .gufrau-cart-link {
+    top: calc(var(--gufrau-announce-h) + clamp(0.75rem, 2vw, 1.15rem));
+  }
+
+  @keyframes gufrau-announce-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gufrau-announce__track {
+      animation: none;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .gufrau-announce__group[aria-hidden='true'] {
+      display: none;
+    }
+
+    .gufrau-announce__group {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .gufrau-announce__item:not(:first-child) {
+      display: none;
+    }
+  }
+{% endstylesheet %}

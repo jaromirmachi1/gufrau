@@ -41,6 +41,15 @@
 
   <body class="page-width-{{ settings.page_width }} card-hover-effect-{{ settings.card_hover_effect }}">
     {% render 'skip-to-content-link', href: '#MainContent', text: 'accessibility.skip_to_text' %}
+    {%- liquid
+      assign gufrau_show_announce = false
+      if template.name == 'product' or template.name == 'cart' or template.suffix == 'shop' or page.handle == 'shop'
+        assign gufrau_show_announce = true
+      endif
+    -%}
+    {%- if gufrau_show_announce -%}
+      {% render 'gufrau-announce' %}
+    {%- endif -%}
     <div id="header-group">
       {% sections 'header-group' %}
     </div>
