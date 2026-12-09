@@ -21,16 +21,25 @@
         background: #fff;
         isolation: isolate;
       }
-      .gufrau-product__home,
-      .gufrau-product__back {
+      .gufrau-product__nav-start,
+      .gufrau-product__nav-end {
         position: fixed;
         top: clamp(1rem, 3vw, 1.75rem);
         z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 0.15rem;
+      }
+      .gufrau-product__nav-start { left: clamp(1rem, 3vw, 1.75rem); }
+      .gufrau-product__nav-end { right: clamp(1rem, 3vw, 1.75rem); }
+      .gufrau-product__home,
+      .gufrau-product__shop,
+      .gufrau-product__back-arrow {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 2.75rem;
-        padding: 0.7rem 1.45rem;
+        height: 2.75rem;
+        padding: 0 1.45rem;
         background: transparent;
         font-size: clamp(1rem, 1.5vw, 1.125rem);
         font-weight: 600;
@@ -41,15 +50,20 @@
         text-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
         transition: transform 180ms cubic-bezier(0.23,1,0.32,1), text-shadow 180ms cubic-bezier(0.23,1,0.32,1), color 180ms cubic-bezier(0.23,1,0.32,1), letter-spacing 180ms cubic-bezier(0.23,1,0.32,1);
       }
+      .gufrau-product__back-arrow {
+        padding: 0 0.85rem;
+        font-size: clamp(1.15rem, 1.7vw, 1.35rem);
+        letter-spacing: 0;
+      }
       .gufrau-product__home:hover,
-      .gufrau-product__back:hover {
+      .gufrau-product__shop:hover,
+      .gufrau-product__back-arrow:hover {
         color: #7a7a7a;
         transform: translateY(-2px) scale(1.04);
         letter-spacing: 0.07em;
         text-shadow: 0 6px 16px rgba(0,0,0,.28), 0 2px 4px rgba(0,0,0,.14);
       }
-      .gufrau-product__home { left: clamp(1rem, 3vw, 1.75rem); }
-      .gufrau-product__back { right: clamp(1rem, 3vw, 1.75rem); }
+      .gufrau-product__back-arrow:hover { letter-spacing: 0; }
       .gufrau-product__layout {
         display: grid;
         grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
@@ -61,13 +75,13 @@
         padding: clamp(4rem, 8vh, 5.5rem) clamp(1rem, 4vw, 2.5rem) 30vh;
       }
       .gufrau-product__media-main {
-        aspect-ratio: 1 / 1.15;
-        background: #f5f5f5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #999;
-        font-size: 0.875rem;
+        background: transparent;
+        overflow: hidden;
+      }
+      .gufrau-product__img {
+        display: block;
+        width: 100%;
+        height: auto;
       }
       .gufrau-product__thumbs { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
       .gufrau-product__thumb {
@@ -175,8 +189,13 @@
   </head>
   <body>
     <section class="gufrau-product" data-gufrau-product-page>
-      <a class="gufrau-product__home" href="index.html">home</a>
-      <a class="gufrau-product__back" href="shop.html">shop</a>
+      <div class="gufrau-product__nav-start">
+        <a class="gufrau-product__back-arrow" href="shop.html" aria-label="Back to shop"><span aria-hidden="true">←</span></a>
+        <a class="gufrau-product__home" href="index.html">home</a>
+      </div>
+      <div class="gufrau-product__nav-end">
+        <a class="gufrau-product__shop" href="shop.html">shop</a>
+      </div>
       <div class="gufrau-product__layout">
         <div class="gufrau-product__gallery">
           <div class="gufrau-product__media-main" id="main">product image</div>
