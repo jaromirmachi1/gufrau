@@ -98,8 +98,12 @@
               assign option_index = forloop.index0
               assign option_name_down = option.name | downcase
               assign is_color = false
+              assign is_size = false
               if option_name_down == 'color' or option_name_down == 'colour' or option_name_down == 'barva' or option_name_down == 'farbe'
                 assign is_color = true
+              endif
+              if option_name_down == 'size' or option_name_down == 'velikost' or option_name_down == 'größe' or option_name_down == 'groesse'
+                assign is_size = true
               endif
             -%}
             <div
@@ -117,12 +121,42 @@
                     if current_variant.options[option_index] == value
                       assign is_selected = true
                     endif
+
+                    assign size_order = 0
+                    if is_size
+                      assign size_key = value | upcase | strip
+                      case size_key
+                        when 'XXS'
+                          assign size_order = 1
+                        when 'XS'
+                          assign size_order = 2
+                        when 'S'
+                          assign size_order = 3
+                        when 'M'
+                          assign size_order = 4
+                        when 'L'
+                          assign size_order = 5
+                        when 'XL'
+                          assign size_order = 6
+                        when 'XXL', '2XL'
+                          assign size_order = 7
+                        when 'XXXL', '3XL'
+                          assign size_order = 8
+                        when '4XL'
+                          assign size_order = 9
+                        when '5XL'
+                          assign size_order = 10
+                        else
+                          assign size_order = 20
+                      endcase
+                    endif
                   -%}
                   <button
                     type="button"
                     class="gufrau-product__value{% if is_selected %} is-selected{% endif %}"
                     data-gufrau-option-value
                     data-value="{{ value | escape }}"
+                    {% if is_size %}style="order: {{ size_order }}"{% endif %}
                     aria-pressed="{% if is_selected %}true{% else %}false{% endif %}"
                   >
                     {{ value | escape }}
