@@ -2,12 +2,12 @@
   <div class="gufrau-announce__track">
     <div class="gufrau-announce__group">
       {%- for i in (1..8) -%}
-        <span class="gufrau-announce__item"><img class="gufrau-announce__logo" src="{{ 'gufrau-logo-source.png' | asset_url }}" alt="" width="180" height="42">Objednávky do 13. 12. dojdou do Vánoc</span>
+        <span class="gufrau-announce__item">Objednávky do 13. 12. dojdou do Vánoc</span>
       {%- endfor -%}
     </div>
     <div class="gufrau-announce__group" aria-hidden="true">
       {%- for i in (1..8) -%}
-        <span class="gufrau-announce__item"><img class="gufrau-announce__logo" src="{{ 'gufrau-logo-source.png' | asset_url }}" alt="" width="180" height="42">Objednávky do 13. 12. dojdou do Vánoc</span>
+        <span class="gufrau-announce__item">Objednávky do 13. 12. dojdou do Vánoc</span>
       {%- endfor -%}
     </div>
   </div>
@@ -45,9 +45,6 @@
   }
 
   .gufrau-announce__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 1.75rem;
     padding: 0 1.75rem;
     font-size: 0.78rem;
     font-weight: 700;
@@ -56,11 +53,10 @@
     white-space: nowrap;
   }
 
-  .gufrau-announce__logo {
-    display: block;
-    height: 1.15rem;
-    width: auto;
-    mix-blend-mode: screen;
+  .gufrau-announce__item::before {
+    content: '·';
+    margin-right: 1.75rem;
+    font-weight: 700;
   }
 
   body:has(.gufrau-announce) .gufrau-shop__home,
